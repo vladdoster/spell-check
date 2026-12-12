@@ -152,6 +152,18 @@ check_requirements() {
 get_repo_info() {
   info "Processing repository: $repository"
 
+  # Reduce a GitHub URL to owner/repo. gh rejects paths, http, and www.
+  repository="$(printf '%s' "$repository" | tr -d '[:space:]' | sed -E \
+    -e 's/[?#].*$//' -e 's#^(https?://)?(www\.)?github\.com/##' -e 's#^git@github\.com:##')"
+  # The clone uses the default branch. Flag a branch or file path.
+  if [[ $repository == */*/(tree|blob)/* ]]; then
+    warn "The URL path is ignored. The default branch is checked."
+  fi
+  repository="$(printf '%s' "$repository" | sed -E -e 's#^([^/]+/[^/]+)/.*#\1#' -e 's#\.git$##')"
+  if [[ $repository != [^/]##/[^/]## ]]; then
+    error "Repository must be owner/repo or a github.com URL, got '$repository'"
+  fi
+
   # Trim trailing slashes
   local trimmed="${repository%/}"
 
