@@ -19,6 +19,10 @@ to open a pull request. A second, approval-gated `Delete fork` job cleans up the
 [Base Image workflow](.github/workflows/base-image.yml) publishes it to `ghcr.io/vladdoster/spell-check-base`
 on every change and once a week. The action's `Dockerfile` adds only `entrypoint.sh`, so runs skip the toolchain build.
 
+The same workflow builds that `Dockerfile` and publishes it to `ghcr.io/vladdoster/spell-check`.
+The Spell Check workflow pulls the published image, so its jobs skip checkout and build.
+A run from a branch still uses the image from `main`. Use `make run` to test `entrypoint.sh` changes.
+
 ### Action inputs
 
 | Input          | Required | Description                                                      |
