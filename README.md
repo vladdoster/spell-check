@@ -13,7 +13,8 @@ CI runs the spell-fix pipeline as a **Docker container action** (`action.yml` + 
 `entrypoint.sh`). Trigger it via **workflow_dispatch** on the
 [Spell Check workflow](.github/workflows/spell-check.yml): it codespells the target repository,
 and when it finds fixes it forks the repo and pushes them to a `docs/fix-spelling` branch for you
-to open a pull request. A second, approval-gated `Delete fork` job cleans up the fork.
+to open a pull request. The run then starts the [Delete Fork workflow](.github/workflows/delete-fork.yml),
+which waits for approval in the `Delete fork` environment before it deletes the fork.
 
 `Dockerfile.base` defines the toolchain (Python, git, gh, codespell). The
 [Base Image workflow](.github/workflows/base-image.yml) publishes it to `ghcr.io/vladdoster/spell-check-base`
