@@ -89,7 +89,7 @@ jobs:
           INPUT_REPOSITORY: octocat/Hello-World
           INPUT_DRY_RUN: "true"
 
-      # The Cleanup job of Spell Check reads this output.
+      # Spell Check reads step outputs to request the fork deletion.
       - name: Check step outputs
         env:
           REPO_FORK: ${{ steps.dry.outputs.repoFork }}
@@ -99,7 +99,7 @@ jobs:
             exit 1
           }
 
-      # Cleanup can run a newer image than the run that pushed.
+      # Delete Fork can run a newer image than the run that pushed.
       # With no repository, only delete mode exits 0.
       - name: Delete mode dry run
         uses: docker://ghcr.io/vladdoster/spell-check:candidate

@@ -54,10 +54,6 @@ jobs:
 
   spellcheck:
     runs-on: ubuntu-latest
-    outputs:
-      repoFork: ${{ steps.spell.outputs.repoFork }}
-      repoForkUrl: ${{ steps.spell.outputs.repoForkUrl }}
-      pushed: ${{ steps.spell.outputs.pushed }}
     steps:
       - name: Run codespell fixer
         id: spell
@@ -71,18 +67,19 @@ jobs:
           INPUT_SKIP: ${{ inputs.skip }}
           INPUT_DRY_RUN: ${{ inputs.dry-run }}
 
-  deleteFork:
-    name: Cleanup
-    runs-on: ubuntu-latest
-    environment: Delete fork
-    needs: spellcheck
-    # Only a run that pushed has a fork to remove. A dry run and a clean target both
-    # leave `pushed` empty, so neither waits for approval on the Delete fork environment.
-    if: ${{ needs.spellcheck.outputs.pushed == 'true' }}
-    steps:
-      - name: Delete ${{ needs.spellcheck.outputs.repoFork }} fork
-        uses: docker://ghcr.io/vladdoster/spell-check:latest
+      # One pending approval per fork. A re-run pushes to the same fork again.
+      - name: Request fork deletion
+        if: ${{ steps.spell.outputs.pushed == 'true' }}
         env:
+          # A dispatch with GITHUB_TOKEN creates no run. See re-run.yml.
           GH_TOKEN: ${{ secrets.GH_PAT }}
-          INPUT_REPOSITORY: ${{ needs.spellcheck.outputs.repoFork }}
-          INPUT_DELETE_FORK: "true"
+          GH_REPO: ${{ github.repository }}
+          FORK: ${{ steps.spell.outputs.repoFork }}
+        run: |
+          pending=$(gh run list --workflow delete-fork.yml --limit 100 --json status,displayTitle \
+            | jq --arg fork "${FORK}" '[.[] | select(.status == "waiting" and .displayTitle == $fork)] | length')
+          if [ "${pending}" -eq 0 ]; then
+            gh workflow run delete-fork.yml -f repository="${FORK}"
+          fi
+          url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/delete-fork.yml"
+          echo "Approve the fork deletion in [Delete Fork](${url})." >>"${GITHUB_STEP_SUMMARY}"

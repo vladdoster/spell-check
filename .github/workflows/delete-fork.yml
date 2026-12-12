@@ -1,0 +1,25 @@
+name: Delete Fork
+
+# Spell Check starts this workflow after a push. The environment holds the delete for approval.
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "Fork slug (user/repo) to delete"
+        required: true
+        type: string
+
+run-name: ${{ inputs.repository }}
+
+jobs:
+  deleteFork:
+    name: Delete ${{ inputs.repository }}
+    runs-on: ubuntu-latest
+    environment: Delete fork
+    steps:
+      - name: Delete fork
+        uses: docker://ghcr.io/vladdoster/spell-check:latest
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          INPUT_REPOSITORY: ${{ inputs.repository }}
+          INPUT_DELETE_FORK: "true"

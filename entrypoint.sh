@@ -71,8 +71,8 @@ list_spell_targets() {
   find . "$@" -print0
 }
 
-# --- delete mode (used by the approval-gated cleanup job) -------------------
-# Cleanup can run a newer image than the run that pushed.
+# --- delete mode (used by the approval-gated Delete Fork workflow) ----------
+# Delete Fork can run a newer image than the run that pushed.
 # Keep INPUT_DELETE_FORK and INPUT_REPOSITORY compatible.
 if [ "${INPUT_DELETE_FORK:-false}" = "true" ]; then
   if [ "${dry_run}" = "true" ]; then
@@ -220,7 +220,7 @@ git add -A
 git commit --signoff --message 'docs: correct spelling'
 git push --force origin "${branch}"
 
-# The cleanup job gates on this: it is the only signal that a fork now exists.
+# Spell Check requests the fork deletion only when this output is set.
 set_output pushed true
 
 step_summary "### [${repoFork}](${repoForkUrl}/pull/new/${branch})\n"
