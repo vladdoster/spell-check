@@ -46,7 +46,7 @@ jobs:
             >"${RUNNER_TEMP}/inputs.json"
 
       - name: Upload inputs for re-run
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: spellcheck-inputs
           path: ${{ runner.temp }}/inputs.json
