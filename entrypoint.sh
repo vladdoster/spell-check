@@ -2,6 +2,9 @@
 # entrypoint.sh — Docker container action: codespell a target repo and push fixes to a fork.
 set -eux
 
+# A failed publish leaves an old image on latest. Show its commit.
+echo "Image revision: ${SPELL_CHECK_REVISION:-unknown}"
+
 # Problem matchers run on the VM, outside this container, so the matcher config must
 # live in the bind-mounted workspace. Copy it there and register it by its relative
 # path — the container's absolute path is not the same as the VM's. Outside Actions
