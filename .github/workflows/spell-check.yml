@@ -31,9 +31,6 @@ jobs:
       repoForkUrl: ${{ steps.spell.outputs.repoForkUrl }}
       pushed: ${{ steps.spell.outputs.pushed }}
     steps:
-      - name: Checkout action
-        uses: actions/checkout@v5
-
       # The runs API does not expose workflow_dispatch inputs, so Re-run downloads
       # them from this artifact. Written before the fixer runs so a failed run is
       # still re-runnable.
@@ -61,13 +58,15 @@ jobs:
 
       - name: Run codespell fixer
         id: spell
-        uses: ./
-        with:
-          repository: ${{ inputs.repository }}
-          ignore: ${{ inputs.ignore }}
-          skip: ${{ inputs.skip }}
-          dry-run: ${{ inputs.dry-run }}
-          github-token: ${{ secrets.GH_PAT }}
+        # The Base Image workflow publishes this image from main.
+        # Inputs use env. A `with: dry-run` key becomes INPUT_DRY-RUN, which sh cannot read.
+        uses: docker://ghcr.io/vladdoster/spell-check:latest
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          INPUT_REPOSITORY: ${{ inputs.repository }}
+          INPUT_IGNORE: ${{ inputs.ignore }}
+          INPUT_SKIP: ${{ inputs.skip }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
 
   deleteFork:
     name: Cleanup
@@ -78,12 +77,9 @@ jobs:
     # leave `pushed` empty, so neither waits for approval on the Delete fork environment.
     if: ${{ needs.spellcheck.outputs.pushed == 'true' }}
     steps:
-      - name: Checkout action
-        uses: actions/checkout@v5
-
       - name: Delete ${{ needs.spellcheck.outputs.repoFork }} fork
-        uses: ./
-        with:
-          repository: ${{ needs.spellcheck.outputs.repoFork }}
-          delete-fork: "true"
-          github-token: ${{ secrets.GH_PAT }}
+        uses: docker://ghcr.io/vladdoster/spell-check:latest
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          INPUT_REPOSITORY: ${{ needs.spellcheck.outputs.repoFork }}
+          INPUT_DELETE_FORK: "true"
