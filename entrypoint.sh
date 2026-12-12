@@ -103,8 +103,8 @@ fi
 # --- resolve repository metadata --------------------------------------------
 trimmed="${repository%/}"
 repo="$(gh repo view --json nameWithOwner --jq '.nameWithOwner' "${trimmed}")"
-repoName="$(gh repo view --json name --jq '.name' "${trimmed}")"
-repoUrl="$(gh repo view --json url --jq '.url' "${trimmed}")"
+repoName="${repo##*/}"
+repoUrl="https://github.com/${repo}"
 owner="${GITHUB_REPOSITORY_OWNER:-$(gh api user --jq '.login')}"
 repoFork="${owner}/${repoName}"
 repoForkUrl="https://github.com/${repoFork}"
