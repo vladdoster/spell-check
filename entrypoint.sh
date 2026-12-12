@@ -72,6 +72,8 @@ list_spell_targets() {
 }
 
 # --- delete mode (used by the approval-gated cleanup job) -------------------
+# Cleanup can run a newer image than the run that pushed.
+# Keep INPUT_DELETE_FORK and INPUT_REPOSITORY compatible.
 if [ "${INPUT_DELETE_FORK:-false}" = "true" ]; then
   if [ "${dry_run}" = "true" ]; then
     echo "::notice ::Dry run: skipping fork deletion."

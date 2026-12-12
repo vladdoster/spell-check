@@ -13,6 +13,11 @@ on:
     - cron: "23 4 * * 1"
   workflow_dispatch:
 
+# Runs share the candidate tag. Run one at a time.
+concurrency:
+  group: base-image
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -51,8 +56,8 @@ jobs:
             ghcr.io/${{ github.repository }}-base:latest
             ghcr.io/${{ github.repository }}-base:run-${{ github.run_id }}
 
-      # Spell Check pulls this image. Its jobs then skip checkout and build.
-      # This build starts from the base image of the previous step.
+      # Spell Check pulls this image and skips checkout and build.
+      # The smoke job moves latest to this build.
       - name: Build and push action image
         uses: docker/build-push-action@v7
         with:
@@ -60,6 +65,58 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ github.ref == 'refs/heads/main' }}
+          build-args: |
+            REVISION=${{ github.sha }}
           tags: |
-            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:candidate
             ghcr.io/${{ github.repository }}:run-${{ github.run_id }}
+
+  smoke:
+    name: Smoke test
+    needs: publish
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      # The runner pulls this image with no credentials, like Spell Check.
+      # A private package fails here, before latest moves.
+      - name: Dry run
+        id: dry
+        uses: docker://ghcr.io/vladdoster/spell-check:candidate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_REPOSITORY: octocat/Hello-World
+          INPUT_DRY_RUN: "true"
+
+      # The Cleanup job of Spell Check reads this output.
+      - name: Check step outputs
+        env:
+          REPO_FORK: ${{ steps.dry.outputs.repoFork }}
+        run: |
+          [ "${REPO_FORK}" = "${GITHUB_REPOSITORY_OWNER}/Hello-World" ] || {
+            echo "::error ::repoFork output is '${REPO_FORK}', expected '${GITHUB_REPOSITORY_OWNER}/Hello-World'"
+            exit 1
+          }
+
+      # Cleanup can run a newer image than the run that pushed.
+      # With no repository, only delete mode exits 0.
+      - name: Delete mode dry run
+        uses: docker://ghcr.io/vladdoster/spell-check:candidate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_DELETE_FORK: "true"
+          INPUT_DRY_RUN: "true"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote to latest
+        run: |
+          docker buildx imagetools create \
+            --tag "ghcr.io/${GITHUB_REPOSITORY}:latest" \
+            "ghcr.io/${GITHUB_REPOSITORY}:run-${GITHUB_RUN_ID}"
