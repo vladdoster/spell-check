@@ -99,6 +99,18 @@ fi
   echo "::error ::repository input is required"
   exit 1
 }
+# Reduce a GitHub URL to owner/repo. gh rejects paths, http, and www.
+repository="$(printf '%s' "${repository}" | tr -d '[:space:]' | sed -E \
+  -e 's/[?#].*$//' -e 's#^(https?://)?(www\.)?github\.com/##' -e 's#^git@github\.com:##')"
+# The clone uses the default branch. Flag a branch or file path.
+case "${repository}" in
+  */*/tree/* | */*/blob/*) echo "::notice ::The URL path is ignored. The default branch is checked." ;;
+esac
+repository="$(printf '%s' "${repository}" | sed -E -e 's#^([^/]+/[^/]+)/.*#\1#' -e 's#\.git$##')"
+printf '%s' "${repository}" | grep -Eq '^[^/]+/[^/]+$' || {
+  echo "::error ::repository must be owner/repo or a github.com URL, got '${repository}'"
+  exit 1
+}
 
 # --- resolve repository metadata --------------------------------------------
 trimmed="${repository%/}"

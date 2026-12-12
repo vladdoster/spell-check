@@ -176,9 +176,10 @@ jobs:
             exit 1
           }
           # repository may arrive as a slug or a full URL; the label wants owner/name.
-          repoName="${repository#https://github.com/}"
-          repoName="${repoName%.git}"
-          repoName="${repoName%/}"
+          # Same reduction as entrypoint.sh. Other input stays as typed.
+          repoName="$(printf '%s' "${repository}" | tr -d '[:space:]' | sed -E \
+            -e 's/[?#].*$//' -e 's#^(https?://)?(www\.)?github\.com/##' -e 's#^git@github\.com:##' \
+            -e 's#^([^/]+/[^/]+)/.*#\1#' -e 's#\.git$##')"
           {
             echo "repository=${repository}"
             echo "label=${repoName}${PREV_NUMBER:+ #${PREV_NUMBER}}"
