@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - Dockerfile.base
+      - Dockerfile
+      - entrypoint.sh
+      - codespell-problem-matcher.json
       - .github/workflows/base-image.yml
   schedule:
     - cron: "23 4 * * 1"
@@ -47,3 +50,16 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}-base:latest
             ghcr.io/${{ github.repository }}-base:run-${{ github.run_id }}
+
+      # Spell Check pulls this image. Its jobs then skip checkout and build.
+      # This build starts from the base image of the previous step.
+      - name: Build and push action image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:run-${{ github.run_id }}
