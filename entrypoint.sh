@@ -2,6 +2,9 @@
 # entrypoint.sh — Docker container action: codespell a target repo and push fixes to a fork.
 set -eux
 
+# A failed publish leaves an old image on latest. Show its commit.
+echo "Image revision: ${SPELL_CHECK_REVISION:-unknown}"
+
 # Problem matchers run on the VM, outside this container, so the matcher config must
 # live in the bind-mounted workspace. Copy it there and register it by its relative
 # path — the container's absolute path is not the same as the VM's. Outside Actions
@@ -69,6 +72,8 @@ list_spell_targets() {
 }
 
 # --- delete mode (used by the approval-gated cleanup job) -------------------
+# Cleanup can run a newer image than the run that pushed.
+# Keep INPUT_DELETE_FORK and INPUT_REPOSITORY compatible.
 if [ "${INPUT_DELETE_FORK:-false}" = "true" ]; then
   if [ "${dry_run}" = "true" ]; then
     echo "::notice ::Dry run: skipping fork deletion."
@@ -115,8 +120,8 @@ printf '%s' "${repository}" | grep -Eq '^[^/]+/[^/]+$' || {
 # --- resolve repository metadata --------------------------------------------
 trimmed="${repository%/}"
 repo="$(gh repo view --json nameWithOwner --jq '.nameWithOwner' "${trimmed}")"
-repoName="$(gh repo view --json name --jq '.name' "${trimmed}")"
-repoUrl="$(gh repo view --json url --jq '.url' "${trimmed}")"
+repoName="${repo##*/}"
+repoUrl="https://github.com/${repo}"
 owner="${GITHUB_REPOSITORY_OWNER:-$(gh api user --jq '.login')}"
 repoFork="${owner}/${repoName}"
 repoForkUrl="https://github.com/${repoFork}"
