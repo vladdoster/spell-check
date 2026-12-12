@@ -24,16 +24,12 @@ on:
 run-name: ${{ inputs.repository }}
 
 jobs:
-  spellcheck:
+  # Re-run downloads the inputs from this artifact. The runs API does not expose them.
+  # A failed image pull runs no steps in spellcheck, so this job has no image.
+  inputs:
+    name: Record inputs
     runs-on: ubuntu-latest
-    outputs:
-      repoFork: ${{ steps.spell.outputs.repoFork }}
-      repoForkUrl: ${{ steps.spell.outputs.repoForkUrl }}
-      pushed: ${{ steps.spell.outputs.pushed }}
     steps:
-      # The runs API does not expose workflow_dispatch inputs, so Re-run downloads
-      # them from this artifact. Written before the fixer runs so a failed run is
-      # still re-runnable.
       - name: Record inputs
         env:
           IN_REPOSITORY: ${{ inputs.repository }}
@@ -56,6 +52,13 @@ jobs:
           path: ${{ runner.temp }}/inputs.json
           retention-days: 30
 
+  spellcheck:
+    runs-on: ubuntu-latest
+    outputs:
+      repoFork: ${{ steps.spell.outputs.repoFork }}
+      repoForkUrl: ${{ steps.spell.outputs.repoForkUrl }}
+      pushed: ${{ steps.spell.outputs.pushed }}
+    steps:
       - name: Run codespell fixer
         id: spell
         # The Base Image workflow publishes this image from main.
